@@ -105,14 +105,17 @@ contract StakingTest is Test {
         staking.notifyRewardAmount(10e18);
     }
 
-
     function test_getReward_scenarios() public {
         // === Case 1: no rewards yet ===
         uint balanceBefore = rewardToken.balanceOf(alice);
         vm.prank(alice);
         staking.getReward(); // nothing earned
         uint balanceAfter = rewardToken.balanceOf(alice);
-        assertEq(balanceAfter, balanceBefore, "Balance should not change when no rewards");
+        assertEq(
+            balanceAfter,
+            balanceBefore,
+            "Balance should not change when no rewards"
+        );
 
         // === Case 2: Alice stakes and claims ===
         deal(address(stakingToken), alice, 100 ether);
@@ -136,7 +139,11 @@ contract StakingTest is Test {
         vm.prank(alice);
         staking.getReward();
         uint aliceAfter = rewardToken.balanceOf(alice);
-        assertEq(aliceAfter - aliceBefore, earnedAlice, "Alice reward not updated correctly");
+        assertEq(
+            aliceAfter - aliceBefore,
+            earnedAlice,
+            "Alice reward not updated correctly"
+        );
 
         // === Case 3: Bob stakes and claims ===
         deal(address(stakingToken), bob, 1 ether);
@@ -179,7 +186,7 @@ contract StakingTest is Test {
         vm.warp(2500);
         assertEq(staking.lastTimeRewardApplicable(), staking.finishAt());
     }
-   
+
     function test_notifyRewardAmount_beforeFinishAt() public {
         vm.startPrank(owner);
         staking.setRewardsDuration(100);
@@ -248,28 +255,27 @@ contract StakingTest is Test {
         vm.stopPrank();
     }
     function test_notifyRewardAmount_afterFinishAt() public {
-    vm.startPrank(owner);
-    staking.setRewardsDuration(100);
-    deal(address(rewardToken), owner, 200 ether);
-    rewardToken.transfer(address(staking), 200 ether);
+        vm.startPrank(owner);
+        staking.setRewardsDuration(100);
+        deal(address(rewardToken), owner, 200 ether);
+        rewardToken.transfer(address(staking), 200 ether);
 
-    // First notify
-    staking.notifyRewardAmount(100 ether);
+        // First notify
+        staking.notifyRewardAmount(100 ether);
 
-    // Move time forward beyond finishAt
-    vm.warp(block.timestamp + 200); // > rewardsDuration
+        // Move time forward beyond finishAt
+        vm.warp(block.timestamp + 200); // > rewardsDuration
 
-    // This call should trigger the "if" branch
-    staking.notifyRewardAmount(100 ether);
+        // This call should trigger the "if" branch
+        staking.notifyRewardAmount(100 ether);
 
-    vm.stopPrank();
+        vm.stopPrank();
 
-    // Check that rewardRate updated cleanly (no leftover rewards)
-    assertEq(
-        rewardToken.balanceOf(address(staking)),
-        200 ether,
-        "staking contract should still hold all rewards"
-    );
-}
-
+        // Check that rewardRate updated cleanly (no leftover rewards)
+        assertEq(
+            rewardToken.balanceOf(address(staking)),
+            200 ether,
+            "staking contract should still hold all rewards"
+        );
+    }
 }
